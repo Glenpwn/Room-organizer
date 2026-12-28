@@ -21,7 +21,7 @@ export type TaskFilter = 'all' | 'quick-wins' | 'cords-wire' | 'test-bench' | 'p
 
 export type DrawerSize = 'small' | 'medium' | 'large'
 
-export type WorkflowStep = 'map' | 'upload' | 'putaway' | 'find' | 'settings'
+export type WorkflowStep = 'map' | 'upload' | 'scan' | 'putaway' | 'find' | 'settings'
 
 export type AiProvider = 'none' | 'openai' | 'xai' | 'ollama'
 
@@ -83,6 +83,7 @@ export interface Item {
   usage: UsageFrequency
   notes: string
   identification: string
+  seenInRoom: string
   photoPath: string | null
   pileId: string | null
   organizerId: string | null
@@ -135,10 +136,17 @@ export interface VisionConfig {
   model: string
 }
 
+export interface RoomScan {
+  id: string
+  photoPath: string
+  createdAt: string
+}
+
 export interface AppState {
   version: 1
   organizers: Organizer[]
   roomZones: RoomZone[]
+  roomScans: RoomScan[]
   piles: Pile[]
   items: Item[]
   rules: PlacementRule[]

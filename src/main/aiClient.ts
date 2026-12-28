@@ -1,13 +1,16 @@
 import {
   buildDrawerPrompt,
   buildItemPrompt,
+  buildRoomScanPrompt,
   defaultModel,
   extractMessageText,
   parseDrawerAnalysis,
+  parseRoomScanHttpResponse,
   parseVisionHttpResponse,
   visionEndpoint,
   type DrawerAnalysis,
-  type IdentifiedItem
+  type IdentifiedItem,
+  type RoomScanItem
 } from '../shared/ai'
 import type { VisionConfig } from '../shared/types'
 
@@ -61,4 +64,14 @@ export async function analyzeItemsFromPhoto(
   const items = parseVisionHttpResponse(payload)
   if (items.length === 0) throw new Error('Could not identify any items from the vision response.')
   return items
+}
+
+export async function analyzeRoomFromPhoto(
+  config: VisionConfig,
+  imageBase64: string,
+  mimeType: string,
+  storageSummary: string
+): Promise<RoomScanItem[]> {
+  const payload = await visionChat(config, buildRoomScanPrompt(storageSummary), imageBase64, mimeType)
+  return parseRoomScanHttpResponse(payload)
 }

@@ -16,6 +16,13 @@ export interface IdentifiedItem {
   quantity: number
 }
 
+export interface RoomScanItem extends IdentifiedItem {
+  description: string
+  seenInRoom: string
+  suggestedBin: string
+  suggestedDrawer: string
+}
+
 export interface ItemAnalysis {
   name: string
   categoryHint: string
@@ -114,6 +121,56 @@ export function parseItemAnalysis(text: string): ItemAnalysis | null {
   }
 }
 
+export function summarizeStorageForScan(
+  organizers: Array<{
+    name: string
+    zone: string
+    compartments: Array<{ number: number; label: string; name: string }>
+  }>
+): string {
+  if (organizers.length === 0) return 'No storage bins are configured yet.'
+  return organizers
+    .map((organizer) => {
+      const drawers = organizer.compartments
+        .map((compartment) => `Drawer ${compartment.number}${compartment.label ? ` ${compartment.label}` : ''}`)
+        .join(', ')
+      return `${organizer.name} (${organizer.zone}): ${drawers || 'no drawers'}`
+    })
+    .join(' | ')
+}
+
+export function buildRoomScanPrompt(storageSummary: string): string {
+  return [
+    'You are helping a PC repair technician scan a whole room, desk, test bench, floor area, or corner.',
+    'Spot every loose or out-of-place item or cluster: cables, tools, components, adapters, wire management, loose hardware, and similar gear.',
+    'Configured storage bins and drawers:',
+    storageSummary,
+    'Return ONLY compact JSON with key items, an array of objects.',
+    'Each object must include: name, description (plain-English explanation), seenInRoom (short location hint such as "front-left of desk" or "tangled under monitor"), category (one of: Power & Display Cables, Data/USB/SATA Cords, Wire Management & Ties, Fasteners & Standoffs, Components & Boards, Storage & Drives, Adapters & Dongles, Repair & Diagnostic Tools, Thermal & Cleaning, Spare Parts, Uncategorized), usageFrequency (daily-bench, occasional, bulk-storage, or grab-and-go), quantity, suggestedBin (optional bin name from the configured list), suggestedDrawer (optional drawer label or number).',
+    'Only suggest a bin or drawer that appears in the configured storage list.'
+  ].join(' ')
+}
+
+export function parseRoomScanItems(text: string): RoomScanItem[] {
+  const value = parseJsonValue(text)
+  if (!value) return []
+  const rawItems = Array.isArray(value)
+    ? value
+    : typeof value === 'object' && value && Array.isArray((value as { items?: unknown }).items)
+      ? (value as { items: unknown[] }).items
+      : typeof value === 'object' && value && typeof (value as { name?: unknown }).name === 'string'
+        ? [value]
+        : []
+
+  return rawItems
+    .map(normalizeRoomScanItem)
+    .filter((item): item is RoomScanItem => item !== null)
+}
+
+export function parseRoomScanHttpResponse(payload: unknown): RoomScanItem[] {
+  return parseRoomScanItems(extractMessageText(payload) || (typeof payload === 'string' ? payload : JSON.stringify(payload ?? '')))
+}
+
 export function parseIdentifiedItems(text: string): IdentifiedItem[] {
   const value = parseJsonValue(text)
   if (!value) return []
@@ -154,7 +211,8 @@ function normalizeIdentifiedItem(value: unknown): IdentifiedItem | null {
   const data = value as Record<string, unknown>
   const name = typeof data.name === 'string' ? data.name.trim() : ''
   if (!name) return null
-  const usageRaw = typeof data.usage === 'string' ? data.usage : ''
+  const usageRaw =
+    typeof data.usage === 'string' ? data.usage : typeof data.usageFrequency === 'string' ? data.usageFrequency : ''
   const usage = USAGE_OPTIONS.some((option) => option.value === usageRaw)
     ? (usageRaw as UsageFrequency)
     : 'occasional'
@@ -164,11 +222,26 @@ function normalizeIdentifiedItem(value: unknown): IdentifiedItem | null {
     identification:
       typeof data.identification === 'string'
         ? data.identification
-        : typeof data.notes === 'string'
-          ? data.notes
-          : '',
+        : typeof data.description === 'string'
+          ? data.description
+          : typeof data.notes === 'string'
+            ? data.notes
+            : '',
     category: typeof data.category === 'string' ? data.category : typeof data.categoryHint === 'string' ? data.categoryHint : 'Uncategorized',
     usage,
     quantity: Number.isFinite(quantity) && quantity > 0 ? Math.round(quantity) : 1
+  }
+}
+
+function normalizeRoomScanItem(value: unknown): RoomScanItem | null {
+  const base = normalizeIdentifiedItem(value)
+  if (!base || !value || typeof value !== 'object') return null
+  const data = value as Record<string, unknown>
+  return {
+    ...base,
+    description: typeof data.description === 'string' ? data.description : base.identification,
+    seenInRoom: typeof data.seenInRoom === 'string' ? data.seenInRoom.trim() : '',
+    suggestedBin: typeof data.suggestedBin === 'string' ? data.suggestedBin.trim() : '',
+    suggestedDrawer: typeof data.suggestedDrawer === 'string' ? data.suggestedDrawer.trim() : String(data.suggestedDrawer ?? '')
   }
 }

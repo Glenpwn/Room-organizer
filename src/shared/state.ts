@@ -151,6 +151,7 @@ export function addItemFromPhoto(
     usage?: UsageFrequency
     quantity?: number
     identification?: string
+    seenInRoom?: string
     notes?: string
   }
 ): AppState {
@@ -170,6 +171,7 @@ export function addManualItem(
     usage?: UsageFrequency
     quantity?: number
     identification?: string
+    seenInRoom?: string
     notes?: string
   }
 ): AppState {
@@ -184,6 +186,7 @@ export function addManualItem(
     usage: input.usage ?? classified.usage,
     notes: input.notes ?? '',
     identification: input.identification ?? '',
+    seenInRoom: input.seenInRoom ?? '',
     photoPath: input.photoPath ?? null,
     pileId: input.pileId ?? null,
     organizerId: null,
@@ -219,6 +222,58 @@ export function addIdentifiedItems(
       }),
     state
   )
+}
+
+export function addRoomScan(state: AppState, photoPath: string): AppState {
+  return {
+    ...state,
+    roomScans: [...state.roomScans, { id: createId('scan'), photoPath, createdAt: nowIso() }]
+  }
+}
+
+export function addRoomScanItems(
+  state: AppState,
+  photoPath: string,
+  pileId: string | null,
+  spotted: Array<{
+    name: string
+    identification?: string
+    description?: string
+    seenInRoom?: string
+    category?: string
+    usage?: UsageFrequency
+    quantity?: number
+  }>
+): AppState {
+  return spotted.reduce(
+    (next, entry) =>
+      addManualItem(next, {
+        name: entry.name,
+        identification: entry.description || entry.identification,
+        seenInRoom: entry.seenInRoom,
+        notes: entry.seenInRoom,
+        category: entry.category,
+        usage: entry.usage,
+        quantity: entry.quantity,
+        photoPath,
+        pileId
+      }),
+    state
+  )
+}
+
+export function dismissScanItem(state: AppState, itemId: string): AppState {
+  return refreshSuggestions({
+    ...state,
+    items: state.items.map((item) => (item.id === itemId ? { ...item, status: 'stored' } : item)),
+    tasks: state.tasks.filter((task) => task.itemId !== itemId)
+  })
+}
+
+export function acceptAllSuggestions(state: AppState): AppState {
+  return state.items
+    .filter((item) => item.status === 'unassigned' || item.status === 'suggested')
+    .reduce((next, item) => acceptSuggestion(next, item.id), state)
 }
 
 export function addBrainDump(state: AppState, text: string, pileId: string | null = null): AppState {

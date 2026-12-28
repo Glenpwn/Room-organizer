@@ -84,6 +84,7 @@ export function itemsFromBrainDump(text: string, pileId: string | null = null): 
     usage: parsed.usage,
     notes: '',
     identification: '',
+    seenInRoom: '',
     photoPath: null,
     pileId,
     organizerId: null,

@@ -17,10 +17,12 @@ export function migrateState(input: Partial<AppState> | null | undefined): AppSt
         : input.roomZones && input.roomZones.length > 0
           ? input.roomZones
           : DEFAULT_ROOM_ZONES.map((zone) => ({ ...zone })),
+    roomScans: input.roomScans ?? [],
     piles: input.piles ?? [],
     items: (input.items ?? []).map((item) => ({
       ...item,
       identification: item.identification ?? '',
+      seenInRoom: item.seenInRoom ?? '',
       photoPath: item.photoPath ?? null,
       pileId: item.pileId ?? null,
       organizerId: item.organizerId ?? null,

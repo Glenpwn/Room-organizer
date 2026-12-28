@@ -6,8 +6,9 @@ The guided flow is:
 
 1. **Map Storage** — photograph or manually add each bin, set drawer counts and grids, then drag bins into place on the room canvas.
 2. **Upload Items** — photograph one item or a pile, identify them with optional vision AI or the offline Quick-Pick list, then drag each card onto a recommended bin or drawer.
-3. **Put Away** — one task at a time, with the item photo beside the destination bin photo and highlighted drawer.
-4. **Find Anything** — search for an item and see its photo, bin photo, and exact drawer number.
+3. **Scan Room** — photograph a whole desk, bench, floor, or corner. Optional vision AI spots loose items and recommends a real bin and drawer for each one.
+4. **Put Away** — one task at a time, with the item photo beside the destination bin photo and highlighted drawer.
+5. **Find Anything** — search for an item and see its photo, bin photo, and exact drawer number.
 
 The app works fully offline. Settings can enable xAI / Grok Vision, OpenAI Vision, or local Ollama Vision to count drawers and identify unknown cords, adapters, and parts. Keys stay in local app config.
 

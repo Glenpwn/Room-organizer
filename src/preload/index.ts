@@ -23,7 +23,9 @@ const api = {
   exportBackup: (): Promise<boolean> => ipcRenderer.invoke('backup:export'),
   importBackup: (): Promise<AppState | null> => ipcRenderer.invoke('backup:import'),
   analyzeDrawers: (config: VisionConfig, photoPath: string) => ipcRenderer.invoke('ai:drawers', config, photoPath),
-  analyzeItems: (config: VisionConfig, photoPath: string) => ipcRenderer.invoke('ai:items', config, photoPath)
+  analyzeItems: (config: VisionConfig, photoPath: string) => ipcRenderer.invoke('ai:items', config, photoPath),
+  analyzeRoom: (config: VisionConfig, photoPath: string, storageSummary: string) =>
+    ipcRenderer.invoke('ai:room', config, photoPath, storageSummary)
 }
 
 contextBridge.exposeInMainWorld('roomOrganizer', api)

@@ -96,7 +96,7 @@ export function describeTask(
   const pile = piles.find((entry) => entry.id === task.sourcePileId)
   const compartment = organizer?.compartments.find((entry) => entry.id === task.destCompartmentId)
   const qty = item && item.quantity > 1 ? `${item.quantity} × ` : ''
-  const source = pile?.name ?? 'unsorted items'
+  const source = item?.seenInRoom?.trim() || pile?.name || 'unsorted items'
   const dest = compartment
     ? `${organizer?.name ?? 'organizer'} (${drawerDisplayName(compartment)})`
     : organizer?.name ?? 'organizer'

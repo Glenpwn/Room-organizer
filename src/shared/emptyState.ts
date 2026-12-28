@@ -6,6 +6,7 @@ export function createEmptyState(): AppState {
     version: 1,
     organizers: [],
     roomZones: DEFAULT_ROOM_ZONES.map((zone) => ({ ...zone })),
+    roomScans: [],
     piles: [],
     items: [],
     rules: [],

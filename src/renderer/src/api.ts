@@ -86,6 +86,9 @@ function browserApi(): RoomOrganizerApi {
     },
     analyzeItems: async () => {
       throw new Error('Vision analysis needs the desktop app and a configured provider.')
+    },
+    analyzeRoom: async () => {
+      throw new Error('Room Scan AI needs the desktop app and a configured provider.')
     }
   }
 }

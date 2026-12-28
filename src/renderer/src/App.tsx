@@ -49,6 +49,7 @@ import {
 import { getApi } from './api'
 import PhotoDrop from './PhotoDrop'
 import RoomCanvas from './RoomCanvas'
+import ScanRoom, { ingestRoomScan } from './ScanRoom'
 import { visionConfigFromSettings, visionReady } from './vision'
 import WebcamCapture from './WebcamCapture'
 
@@ -58,7 +59,7 @@ export default function App() {
   const [state, setState] = useState<AppState>(createEmptyState())
   const [ready, setReady] = useState(false)
   const [step, setStep] = useState<WorkflowStep>('map')
-  const [cameraFor, setCameraFor] = useState<'bin' | 'item' | null>(null)
+  const [cameraFor, setCameraFor] = useState<'bin' | 'item' | 'room' | null>(null)
   const [query, setQuery] = useState('')
   const [dump, setDump] = useState('')
   const [filter, setFilter] = useState<TaskFilter>('all')
@@ -151,6 +152,7 @@ export default function App() {
         <nav className="nav">
           <NavButton n="1" label="Map Storage" active={step === 'map'} onClick={() => setStep('map')} />
           <NavButton n="2" label="Upload Items" active={step === 'upload'} onClick={() => setStep('upload')} />
+          <NavButton n="◉" label="Scan Room" active={step === 'scan'} onClick={() => setStep('scan')} />
           <NavButton n="3" label="Put Away" active={step === 'putaway'} onClick={() => setStep('putaway')} />
           <NavButton n="⌕" label="Find Anything" active={step === 'find'} onClick={() => setStep('find')} />
           <NavButton n="⚙" label="Settings" active={step === 'settings'} onClick={() => setStep('settings')} />
@@ -489,6 +491,23 @@ export default function App() {
             </>
           )}
 
+          {step === 'scan' && (
+            <ScanRoom
+              state={state}
+              onChange={persist}
+              onStatus={setStatus}
+              onOpenSettings={() => setStep('settings')}
+              onCamera={() => setCameraFor('room')}
+              expandedBin={expandedBin}
+              setExpandedBin={setExpandedBin}
+              draggingItemId={draggingItemId}
+              setDraggingItemId={setDraggingItemId}
+              onScanPhoto={async (photoPath) => {
+                persist(await ingestRoomScan(state, photoPath, setStatus))
+              }}
+            />
+          )}
+
           {step === 'putaway' && (
             <PutAway
               state={state}
@@ -519,6 +538,7 @@ export default function App() {
           onCapture={async (bytes) => {
             const photoPath = await api.importPhotoBytes(bytes, '.jpg')
             if (cameraFor === 'bin') addBinPhotos([photoPath])
+            else if (cameraFor === 'room') persist(await ingestRoomScan(state, photoPath, setStatus))
             else await addItemPhotos([photoPath])
             setCameraFor(null)
           }}
@@ -540,6 +560,7 @@ function NavButton({ n, label, active, onClick }: { n: string; label: string; ac
 function titleFor(step: WorkflowStep): string {
   if (step === 'map') return 'Map Storage'
   if (step === 'upload') return 'Upload Items'
+  if (step === 'scan') return 'Scan Room'
   if (step === 'putaway') return 'Put Away'
   if (step === 'find') return 'Find Anything'
   return 'Settings'
@@ -548,6 +569,7 @@ function titleFor(step: WorkflowStep): string {
 function subtitleFor(step: WorkflowStep): string {
   if (step === 'map') return 'Photograph or add every bin, then arrange them on the room canvas.'
   if (step === 'upload') return 'Identify items, then drag each card onto the recommended bin or drawer.'
+  if (step === 'scan') return 'Photograph the room, review spotted items, and send each one to a real bin and drawer.'
   if (step === 'putaway') return 'One clear step at a time: grab the item and put it in the highlighted drawer.'
   if (step === 'find') return 'Search for an item and see its photo, bin, and exact drawer.'
   return 'Theme, backups, and optional vision providers stay on this computer.'
@@ -741,6 +763,7 @@ function ItemCard({
         <input value={item.name} onChange={(event) => onChange(updateItem(state, item.id, { name: event.target.value }))} />
       </label>
       {item.identification && <p className="muted">{item.identification}</p>}
+      {item.seenInRoom && <p className="muted">Seen: {item.seenInRoom}</p>}
       <div className="fields">
         <label>
           Category
@@ -897,6 +920,7 @@ function PutAway({
               <h3>Item</h3>
               <Photo path={item.photoPath} tall />
               <p>{item.name}</p>
+              {item.seenInRoom ? <p className="muted">Seen in room: {item.seenInRoom}</p> : null}
             </div>
             <div>
               <h3>

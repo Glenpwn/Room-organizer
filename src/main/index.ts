@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, protocol, shell } from 'electron'
 import fs from 'fs'
 import path from 'path'
-import { analyzeDrawersFromPhoto, analyzeItemsFromPhoto } from './aiClient'
+import { analyzeDrawersFromPhoto, analyzeItemsFromPhoto, analyzeRoomFromPhoto } from './aiClient'
 import { getDefaultAppDataDir } from '../shared/paths'
 import {
   copyPhotoIntoStore,
@@ -138,6 +138,14 @@ app.whenReady().then(() => {
     const ext = path.extname(full).toLowerCase()
     const mime = ext === '.png' ? 'image/png' : 'image/jpeg'
     return analyzeItemsFromPhoto(config, bytes.toString('base64'), mime)
+  })
+
+  ipcMain.handle('ai:room', async (_event, config: VisionConfig, photoPath: string, storageSummary: string) => {
+    const full = photoAbsolutePath(dataRoot(), photoPath)
+    const bytes = fs.readFileSync(full)
+    const ext = path.extname(full).toLowerCase()
+    const mime = ext === '.png' ? 'image/png' : 'image/jpeg'
+    return analyzeRoomFromPhoto(config, bytes.toString('base64'), mime, storageSummary)
   })
 
   createWindow()

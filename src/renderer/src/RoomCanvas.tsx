@@ -133,7 +133,7 @@ export default function RoomCanvas({
                 setHoverTarget(null)
               }}
             >
-              {recommendedBin && <div className="rec-badge">Recommended — {recommended?.reason.split(' · ')[0]}</div>}
+              {recommendedBin && <div className="rec-badge">Recommended</div>}
               <div className="bin-hit">
                 {organizer.photoPath ? (
                   <img src={api.photoUrl(organizer.photoPath)} alt="" />
