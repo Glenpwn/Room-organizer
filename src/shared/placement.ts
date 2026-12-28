@@ -12,7 +12,7 @@ import type {
 const TYPE_AFFINITY: Record<string, string[]> = {
   'Power & Display Cables': ['tote', 'storage-bin', 'drawer-tower'],
   'Data/USB/SATA Cords': ['tote', 'storage-bin', 'drawer-tower'],
-  'Wire Management & Ties': ['caddy', 'storage-bin', 'drawer-tower'],
+  'Wire Management & Ties': ['storage-bin', 'drawer-tower'],
   'Fasteners & Standoffs': ['parts-case', 'drawer-tower'],
   'Components & Boards': ['storage-bin', 'shelf', 'drawer-tower'],
   'Storage & Drives': ['storage-bin', 'parts-case', 'shelf'],
@@ -113,7 +113,13 @@ function scoreOrganizer(item: Item, organizer: Organizer): PlacementSuggestion {
   const preferredZones = USAGE_ZONES[item.usage]
   if (preferredZones.some((preferred) => zone.includes(preferred))) {
     score += 14
-    if (item.usage === 'daily-bench') reasons.push('keeps daily tools on the Test Bench')
+    if (item.usage === 'daily-bench') {
+      reasons.push(
+        item.category === 'Repair & Diagnostic Tools'
+          ? 'keeps daily tools on the Test Bench'
+          : `keeps ${item.category.toLowerCase()} close at hand`
+      )
+    }
     else if (item.usage === 'bulk-storage') reasons.push('bulk storage stays out of the way')
     else if (item.usage === 'grab-and-go') reasons.push('ready for grab-and-go repairs')
     else reasons.push(`matches ${organizer.zone} for occasional use`)
@@ -129,12 +135,25 @@ function scoreOrganizer(item: Item, organizer: Organizer): PlacementSuggestion {
     score += 12
     reasons.push('belongs in the repair bag')
   }
-  if (item.usage === 'daily-bench' && (organizer.type === 'caddy' || organizer.type === 'pegboard')) {
+  if (
+    item.usage === 'daily-bench' &&
+    item.category === 'Repair & Diagnostic Tools' &&
+    (organizer.type === 'caddy' || organizer.type === 'pegboard')
+  ) {
     score += 10
     reasons.push('frequent bench gear stays within reach')
   }
 
-  if (isCordOrWire(item.category, item.name) && /cable|cord|tote/.test(`${organizer.name} ${organizer.tags.join(' ')}`.toLowerCase())) {
+  if (item.category === 'Wire Management & Ties' && /wire management|ties|velcro/.test(`${organizer.name} ${organizer.tags.join(' ')}`.toLowerCase())) {
+    score += 22
+    reasons.push('ties and sleeves stay in the wire-management bin')
+  }
+
+  if (
+    item.category !== 'Wire Management & Ties' &&
+    isCordOrWire(item.category, item.name) &&
+    /cable|cord|tote/.test(`${organizer.name} ${organizer.tags.join(' ')}`.toLowerCase())
+  ) {
     score += 12
     reasons.push('cords stay together')
   }

@@ -35,5 +35,14 @@ describe('drawer mapping and search', () => {
     expect(hits[0].drawerNumber).toBeGreaterThan(0)
     expect(hits[0].itemPhotoPath).toBe('item.jpg')
     expect(hits[0].organizerName).toBe('Fastener Case')
+    expect(hits[0].subtitle).toMatch(/^In /)
+  })
+
+  it('labels accepted but not yet put-away items as queued', () => {
+    let state = addOrganizer(createEmptyState(), { name: 'Fastener Case', drawerCount: 4, zone: 'Test Bench' })
+    state = addItemFromPhoto(state, { name: 'M.2 screws', photoPath: 'item.jpg' })
+    state = acceptSuggestion(state, state.items[0].id)
+    const hits = searchAll(state, 'm.2')
+    expect(hits[0].subtitle).toMatch(/^Queued for /)
   })
 })

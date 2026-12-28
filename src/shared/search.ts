@@ -35,7 +35,7 @@ export function searchAll(state: AppState, query: string): SearchHit[] {
       id: item.id,
       title: item.quantity > 1 ? `${item.quantity} × ${item.name}` : item.name,
       subtitle: organizer
-        ? `In ${organizer.name}${drawerName ? ` · ${drawerName}` : ''} · ${organizer.zone}`
+        ? `${item.status === 'stored' ? 'In' : 'Queued for'} ${organizer.name}${drawerName ? ` · ${drawerName}` : ''} · ${organizer.zone}`
         : pile
           ? `Still in pile: ${pile.name}`
           : 'Not placed yet',

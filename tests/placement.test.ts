@@ -25,6 +25,16 @@ describe('smart placement engine', () => {
     expect(suggestion?.reason.length).toBeGreaterThan(8)
   })
 
+  it('sends zip ties to the wire management bin, not the tool caddy', () => {
+    const [item] = itemsFromBrainDump('zip ties')
+    const suggestion = suggestPlacement(item, organizers, [])
+    const organizer = organizers.find((entry) => entry.id === suggestion?.organizerId)
+    expect(organizer?.name).toBe('Wire Management Bin')
+    const drawer = organizer?.compartments.find((entry) => entry.id === suggestion?.compartmentId)
+    expect(drawer?.label.toLowerCase()).toMatch(/zip/)
+    expect(suggestion?.reason.toLowerCase()).not.toMatch(/daily tools/)
+  })
+
   it('honors a learned keyword override rule', () => {
     const [item] = itemsFromBrainDump('USB-C dongles')
     const goBag = organizers.find((entry) => entry.name === 'Repair Go-Bag')!
